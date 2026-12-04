@@ -238,8 +238,11 @@ def ensure_lineups(conn: sqlite3.Connection, week: int) -> list[str]:
             elif rows and r["set_by"] == "agent":
                 keep[slot] = pid
                 agent_slots.add(slot)
-            elif not rows and r["set_by"] == "agent" and playable:
-                keep[slot] = pid                      # carried over from last week; not re-confirmed
+            elif not rows and playable and (r["set_by"] == "agent" or is_locked(conn, pid, week)):
+                # Carried over from last week; not re-confirmed. A slot whose game has already started
+                # (the scheduler was down at kickoff) can't be filled any other way, so even a pick the
+                # safety net made stands.
+                keep[slot] = pid
         new = best_lineup(conn, tid, week, keep)
         current = get_lineup(conn, tid, week)
         if new != current or not rows:
